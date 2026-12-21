@@ -155,13 +155,16 @@ With Langium, you can declare *cross-references* directly in the grammar. A *cro
 ```langium
 property=[Type:TOKEN]
 ```
-The `property` will be a reference to an object of type `Type` identified by the token `TOKEN`. If the `TOKEN` is omitted, the parser will use the terminal or data type rule associated with the `name` assignment of the `Type` rule. If no such rule exists, then the token is mandatory.
+The `property` holds a reference to an object of type `Type`. By default, Langium uses the object's `name` property to resolve the reference.
+`TOKEN` specifies the terminal or data type rule used to parse the reference text. If you omit `:TOKEN`, Langium tries to infer it from the `name` assignment of the referenced type. If this is not possible, you must specify `:TOKEN` explicitly.
 ```langium
 Person:
     'person' name=ID;
 Greeting:
     'Hello' person=[Person:ID] '!';
 ```
+Since `Person` assigns an `ID` to `name`, you can also write `[Person]` instead of `[Person:ID]`.
+
 The `Person` in square brackets does not refer to the parser rule `Person` but instead refers to an object of type `Person`. It will successfully parse a document like:
 ```
 person Bob
@@ -172,7 +175,16 @@ but the following:
 person Bob
 Hello Sara !
 ```
-will result in an error message since the cross reference resolution will fail because a `Person` object with the name 'Sara' has not been defined, even though 'Sara' is a valid `ID`.
+will result in an error. The parser accepts `Sara` as a valid `ID`, but the linker cannot resolve the reference because no `Person` named `Sara` has been defined.
+
+Suppose you change the `Person` rule to use the [`QualifiedName` data type rule](#data-type-rules):
+```langium
+Person:
+    'person' name=QualifiedName;
+```
+Now `[Person]` is equivalent to `[Person:QualifiedName]`. If you keep `[Person:ID]`, the parser reads only `Bob` in `Hello Bob.Smith !` and reports a syntax error at the dot.
+
+Specifying `:ID` only tells the parser how to read the reference text. For example, if you change `name=ID` to `label=ID` in the original example, `[Person:ID]` still parses `Bob`, but the reference remains unresolved because the default `NameProvider` looks for a `name` property.
 
 ##### Multi-Target Cross-References
 
